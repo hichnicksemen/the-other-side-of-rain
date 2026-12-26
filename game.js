@@ -37,14 +37,6 @@ function switchLanguage() {
   labels();
   sound.fx('page');
 }
-function switchCast(){
-  useVoxelCast=!useVoxelCast;
-  try {localStorage.setItem('rain3d.cast',useVoxelCast?'3d':'2d');} catch {}
-  sound.fx('page');
-}
-function castLabel(){
-  return tr('Герои ','Cast ')+(useVoxelCast?'3D':'2D');
-}
 function hit(x,y,w,h,run) {
   const m=ctx.getTransform();
   x=x*m.a+m.e;y=y*m.d+m.f;w*=m.a;h*=m.d;
@@ -317,12 +309,11 @@ function journal(j) {
     button(tr('Да','Yes'),815,579,106,48,resetGame);
     button(tr('Нет','No'),944,579,112,48,()=>confirmReset=false,true);
   } else {
-    button(tr('Сначала','Restart'),208,579,123,50,()=>confirmReset=true);
-    button(tr('English','Русский'),343,579,118,50,switchLanguage);
-    button(sound.enabled?tr('Звук вкл.','Sound on'):tr('Звук выкл.','Sound off'),473,579,140,50,toggleSound);
-    button(castLabel(),625,579,127,50,switchCast);
-    button(tr('Экран','Screen'),764,579,108,50,fullscreen);
-    button(tr('Вернуться','Resume'),884,579,181,50,menuToggle,true);
+    button(tr('Сначала','Restart'),208,579,142,50,()=>confirmReset=true);
+    button(tr('English','Русский'),366,579,146,50,switchLanguage);
+    button(sound.enabled?tr('Звук вкл.','Sound on'):tr('Звук выкл.','Sound off'),528,579,172,50,toggleSound);
+    button(tr('Экран','Screen'),716,579,130,50,fullscreen);
+    button(tr('Вернуться','Resume'),862,579,203,50,menuToggle,true);
   }
   ctx.restore();
 }
@@ -347,18 +338,17 @@ function pocketJournal(j){
   const entry=memories[memory];
   if(entry)textLine(translate(entry[1]),128,804,49,'#f6bf94','left');
   paragraph(entry?translate(entry[2]):tr('Здесь Ася будет хранить свои находки.','Asya will keep her treasures here.'),128,904,1020,43,59);
-  const big=(s,x,y,fn)=>{ctx.save();ctx.translate(x,y);ctx.scale(2,2);button(s,0,0,245,65,fn);ctx.restore();};
+  const big=(s,x,y,fn,lit=false)=>{ctx.save();ctx.translate(x,y);ctx.scale(2,2);button(s,0,0,245,65,fn,lit);ctx.restore();};
   if(confirmReset){
     textLine(tr('Начать заново? Сохранение будет заменено.','Start over? This will replace your saved game.'),640,1280,48,'#ffc797','center',1090);
     big(tr('Да','Yes'),120,1472,resetGame);big(tr('Нет','No'),670,1472,()=>confirmReset=false);
   } else {
-    big(tr('Вступление','Intro'),120,1110,()=>beginFilm('intro'));
-    big(tr('Титры','Credits'),670,1110,()=>beginFilm('credits'));
-    big(sound.enabled?tr('Звук вкл.','Sound on'):tr('Звук выкл.','Sound off'),120,1291,toggleSound);
-    big(tr('English','Русский'),670,1291,switchLanguage);
-    big(castLabel(),120,1472,switchCast);
-    big(tr('Сначала','Restart'),670,1472,()=>confirmReset=true);
-    big(tr('Вернуться','Resume'),395,1653,menuToggle);
+    big(tr('Вступление','Intro'),120,1140,()=>beginFilm('intro'));
+    big(tr('Титры','Credits'),670,1140,()=>beginFilm('credits'));
+    big(sound.enabled?tr('Звук вкл.','Sound on'):tr('Звук выкл.','Sound off'),120,1370,toggleSound);
+    big(tr('English','Русский'),670,1370,switchLanguage);
+    big(tr('Сначала','Restart'),120,1600,()=>confirmReset=true);
+    big(tr('Вернуться','Resume'),670,1600,menuToggle,true);
   }
   ctx.restore();
 }

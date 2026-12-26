@@ -1,7 +1,6 @@
 'use strict';
 
-let useVoxelCast=false;
-try {useVoxelCast=localStorage.getItem('rain3d.cast')==='3d';} catch {}
+const useVoxelCast=false;
 
 const portraitPlane=new THREE.PlaneGeometry();
 function cutout(parent,map){
