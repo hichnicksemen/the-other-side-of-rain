@@ -77,7 +77,7 @@ function actorPose(j,t,progress) {
   } else if(m==='farewell'||m==='snapshot')frame=19+Math.floor(t*14)%8;
   return {x,y,z,face,frame};
 }
-function moveCameras(j,player,turn,immersed,dt){
+function moveCameras(j,player,turn,immersed,dt,opening=0,angle=0){
   const v=cameraView;
   const cinematic=j.reveal!==undefined||j.boatOffset!==undefined;
   const home=!!j.flags.home;
@@ -97,12 +97,15 @@ function moveCameras(j,player,turn,immersed,dt){
   v.lift=mix(v.lift,ty,1-Math.exp(-dt*6));
   v.yaw=mix(v.yaw,v.goal,1-Math.exp(-dt*9));
   v.zoom=mix(v.zoom,v.goalZoom,1-Math.exp(-dt*9));
-  const phi=v.yaw-.19*immersed;
+  const phi=v.yaw-.19*immersed+opening*angle;
   const distance=mix(((j.level?10.25:8.73)+phone*(j.level?2.45:3.1))*v.zoom,4.86,immersed);
   const tz=mix(0,player.z,immersed);
   const axis=player.x-(player.z-tz)*Math.tan(phi);
-  const reach=(distance-Math.abs(player.z-tz)-.5)*Math.tan(current[0].cam.fov*Math.PI/360)*aspect*.59;
-  let center=mix(clamp(v.follow,axis-reach,axis+reach),player.x,immersed);
+  const sweep=opening*ramp(angle,-.31,.66);
+  const pan=sweep*(1-phone);
+  const reach=(distance-Math.abs(player.z-tz)-.5)*Math.tan(current[0].cam.fov*Math.PI/360)*aspect*(.59+.24*pan);
+  const focusX=v.follow+1.18*pan;
+  let center=mix(clamp(focusX,axis-reach,axis+reach),player.x,immersed);
   // На узком экране камера провожает снимок до колеса и возвращается к Асе.
   if(j.movie?.type==='snapshot')v.photoEnd=j.time+j.movie.duration-j.movie.age;
   const sincePhoto=j.time-v.photoEnd;
@@ -111,8 +114,9 @@ function moveCameras(j,player,turn,immersed,dt){
     center=mix(center,-4.16,pan*phone*(1-immersed));
   }
   const sign=Math.cos(Math.PI*turn);
-  const y=mix((j.level?2.4:2.07)*v.zoom+.69*phone+v.lift,.7,immersed)*sign;
-  const aim=mix((j.level?1.02:.74)*v.zoom+.31*phone+v.lift,.08,immersed)*sign;
+  const rise=opening*(1.15+1.6*angle);
+  const y=mix((j.level?2.4:2.07)*v.zoom+.69*phone+v.lift+rise,.7,immersed)*sign;
+  const aim=mix((j.level?1.02:.74)*v.zoom+.31*phone+v.lift+.99*sweep,.08,immersed)*sign;
   for(let i=0;i<2;i++){
     const cam=current[i].cam,up=i===0?1:-1;
     cam.position.set(center+distance*Math.sin(phi),up*y,tz+distance*Math.cos(phi));
@@ -326,7 +330,7 @@ function storyMoments(j,t,p){
     ctx.restore();
   }
 }
-function paintScene(j,t){
+function paintScene(j,t,opening=0,angle=0){
   current=scenes[j.level];
   const movie=j.movie;
   const p=movie?clamp(movie.age/movie.duration,0,1):0;
@@ -335,7 +339,7 @@ function paintScene(j,t){
   const amount=dive?Math.sin(Math.PI*ease(p))**2:0;
   const player=actorPose(j,t,p);
   const dt=clamp(t-sceneTime,0,.09);sceneTime=t;
-  tilt=moveCameras(j,player,turn,amount,dt);
+  tilt=moveCameras(j,player,turn,amount,dt,opening,angle);
   carX=2.41+(j.flags.met?1.21:movie?.type==='meet'?1.21*ramp(p,.08,.87):0);
   if(j.flags.boat)carX+=24*ease((j.time-(j.depart??-5))/4);
   if(!j.level&&j.reveal!==undefined)carX+=1.34*(1-j.reveal);

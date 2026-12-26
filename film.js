@@ -3,6 +3,9 @@
 let film=null;
 const introLength=8.15, creditsLength=21;
 const channelCredit=document.getElementById('channelCredit');
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const titleAngle=phase=>.12+.59*Math.cos(phase);
+const limitTitleAngle=angle=>clamp(angle,-.49,.73);
 
 function beginFilm(kind) {
   // У повторного просмотра своя набережная, даже если дневник открыт в другой эпохе.
@@ -14,6 +17,7 @@ function beginFilm(kind) {
     scene.face=-1;
   }
   film={kind,scene,age:0,time:clock};
+  if(kind==='title')film.orbit={phase:.42,angle:titleAngle(.42),goal:null};
   keys.clear();
   drag=null;
   aim=null;
@@ -26,6 +30,7 @@ function finishFilm() {
   if(!menu && film.kind!=='credits') journey.save();
   if(!menu) clock=film.time;
   film=null;
+  drag=null;
   keys.clear();
   hotspots=[];
   sound.setScene(journey.past,journey.rain);
@@ -35,12 +40,23 @@ function advanceFilm() {
   if(film.kind!=='title') return finishFilm();
   film.kind='intro';
   film.age=0;
+  keys.clear();
+  drag=null;
   hotspots=[];
 }
 function updateFilm(dt) {
-  const {kind,age}=film;
+  const {kind,age,orbit}=film;
   film.time+=dt;
   film.age+=dt;
+  if(orbit && (kind==='title'||age<2.17)){
+    const turn=Number(keys.has('KeyR'))-Number(keys.has('KeyQ'));
+    if(turn)orbit.goal=limitTitleAngle((orbit.goal??orbit.angle)+turn*.88*dt);
+    if(orbit.goal!==null)orbit.angle=mix(orbit.angle,orbit.goal,1-Math.exp(-dt*12));
+    else if(!reducedMotion.matches){
+      orbit.phase+=dt*.39;
+      orbit.angle=titleAngle(orbit.phase);
+    }
+  }
   if(kind==='title') return;
   if(kind==='intro') {
     // Звонок прерывает шаги. Следом у ног Аси расходится круг.
@@ -77,7 +93,7 @@ function logotype(t) {
   textLine(tr('дождя','of Rain'),640,230,102,'#ffd17f');
   ctx.restore();
 }
-function prologue({kind,age,time,scene}) {
+function prologue({kind,age,time,scene,orbit}) {
   const cover=kind==='title';
   const t=cover?0:age;
   const walk=clamp((t-.05)/2.49,0,1);
@@ -85,11 +101,13 @@ function prologue({kind,age,time,scene}) {
   scene.vx=walk>0 && walk<1 ? 90 : 0;
   scene.stride=(scene.x-205)/scene.height/1.65;
   scene.reveal=ease((t-3.46)/1.77);
-  paintScene(scene,time);
+  // К звонку трамвая камера опускается к отражению у ног Аси.
+  const opening=orbit?1-ease(t/2.17):0;
+  paintScene(scene,time,opening,orbit?.angle);
   if(t<.68) {
     ctx.save();
     ctx.globalAlpha=1-ease(t/.68);
-    shade(0,H,[[0,'#100d2bea'],[.33,'#171430ba'],[.59,'#140c2c14'],[1,'#0e1028dd']]);
+    shade(0,H,[[0,'#100d2bcb'],[.25,'#1714309e'],[.43,'#140c2c0c'],[.7,'#140c2c0c'],[1,'#0e1028dd']]);
     if(portrait){
       const k=Math.min(1.7,H/1120);
       ctx.translate(W/2,H*.216);
@@ -108,6 +126,12 @@ function prologue({kind,age,time,scene}) {
     pixelBox(497,539,286,70,hot?'#403859':'#18152ef2',hot?'#beffff':'#ffd491');
     textLine(tr('Начать','Start'),632,572,35);
     textLine('▶',738+Math.sin(time*3)*3,574,18,'#ffcb71');
+    ctx.restore();
+    ctx.save();
+    ctx.shadowColor='#08041e';ctx.shadowBlur=6;ctx.shadowOffsetY=3;
+    const hint=touchMode?tr('Поворот 3D-камеры   ·   Смахни вбок','Swipe to rotate the 3D camera'):
+      tr('Поворот 3D-камеры   ·   Мышь или Q и R','Rotate the 3D camera   ·   Drag or use Q and R');
+    textLine(hint,W/2,H*.906,portrait?45:24,'#ffedc7','center',W-96);
     ctx.restore();
     return;
   }

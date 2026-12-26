@@ -25,8 +25,8 @@ if(touchMode)document.body.classList.add('touch');
 function labels() {
   document.title=title();
   document.documentElement.lang=lang;
-  canvas.setAttribute('aria-label',title()+tr('. Стрелки для движения, пробел для прыжка, вниз для перехода в отражение, E для действий, Esc для дневника.',
-    '. Arrow keys to move, space to jump, down to enter reflections, E to interact, Esc for journal.'));
+  canvas.setAttribute('aria-label',title()+tr('. Q и R для поворота камеры, стрелки для движения, пробел для прыжка, вниз для перехода в отражение, E для действий, Esc для дневника.',
+    '. Q and R to rotate the 3D camera, arrow keys to move, space to jump, down to enter reflections, E to interact, Esc for journal.'));
   touch.setAttribute('aria-label',tr('Управление','Controls'));
   const actions=tr(['Влево','Вправо','В отражение','Действие','Прыжок'],['Left','Right','Dive','Interact','Jump']);
   Array.from(touch.querySelectorAll('button')).forEach((btn,i)=>btn.setAttribute('aria-label',actions[i]));
@@ -397,7 +397,8 @@ function paint() {
       if(!j.movie&&!j.ending) toolsFrame(tools);
     }
   }
-  canvas.style.cursor=hover && (inside(hover.x,hover.y) || film?.kind==='title' || (!film && j.dialog.length))?'pointer':drag?'grabbing':'default';
+  const clickable=hover && (inside(hover.x,hover.y) || (!film && j.dialog.length));
+  canvas.style.cursor=drag?'grabbing':clickable?'pointer':film?.kind==='title'?'grab':'default';
 }
 function press(code) {
   if(!loaded) return;
@@ -408,6 +409,7 @@ function press(code) {
   if(puzzle)return puzzle.press(code);
   if(film) {
     if(code==='Escape') finishFilm();
+    else if(film.kind==='title'&&(code==='KeyQ'||code==='KeyR'))keys.add(code);
     else if(['Enter','Space','KeyE','ArrowDown'].includes(code)) advanceFilm();
     return;
   }
@@ -500,7 +502,10 @@ canvas.addEventListener('pointerdown',e=>{
   if(action)return action.run();
   if(puzzle)return;
   if(film){
-    if(film.kind==='title')advanceFilm();
+    if(film.kind==='title'){
+      canvas.setPointerCapture(e.pointerId);
+      drag={id:e.pointerId,x,y,title:true,moved:false};
+    }
     return;
   }
   if(menu){
@@ -518,6 +523,11 @@ canvas.addEventListener('pointermove',e=>{
   const dx=hover.x-drag.x,dy=hover.y-drag.y;
   if(Math.hypot(dx,dy)>10)drag.moved=true;
   if(!drag.moved)return;
+  if(drag.title){
+    drag.a??=film.orbit.angle;
+    film.orbit.goal=limitTitleAngle(drag.a-dx/W*1.52);
+    return;
+  }
   cameraView.goal=clamp(drag.a-(journey.past?-1:1)*dx/W*1.52,-.47,.47);
   cameraView.goalZoom=clamp(drag.z+dy/H*.63,zoomLimit(),1.14);
 });
@@ -526,7 +536,9 @@ canvas.addEventListener('pointercancel',()=>drag=null);
 canvas.addEventListener('pointerup',e=>{
   const tap=drag;
   drag=null;
-  if(!tap||tap.moved||e.pointerId!==tap.id||film||menu||journey.movie||journey.dialog.length)return;
+  if(!tap||tap.moved||e.pointerId!==tap.id)return;
+  if(tap.title)return advanceFilm();
+  if(film||menu||journey.movie||journey.dialog.length)return;
   clickWorld(journey,tap.x,tap.y);
 });
 canvas.addEventListener('wheel',e=>{
