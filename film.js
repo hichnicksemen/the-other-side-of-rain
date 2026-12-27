@@ -89,8 +89,8 @@ function logotype(t) {
   }
   icon(ctx,'boat',640,78+bob,80);
   ring(ctx,640,80,40,.75,true);
-  textLine(tr('По ту сторону','The Other Side'),640,149,79,'#fff0c8');
-  textLine(tr('дождя','of Rain'),640,230,102,'#ffd17f');
+  titleLine(tr('По ту сторону','The Other Side'),640,145,79,'#fff0c8');
+  titleLine(tr('дождя','of Rain'),640,233,102,'#ffd17f');
   ctx.restore();
 }
 function prologue({kind,age,time,scene,orbit}) {
@@ -124,14 +124,14 @@ function prologue({kind,age,time,scene,orbit}) {
     ctx.translate(-640,-574);
     const hot=hit(497,539,286,70,advanceFilm);
     pixelBox(497,539,286,70,hot?'#403859':'#18152ef2',hot?'#beffff':'#ffd491');
-    textLine(tr('Начать','Start'),632,572,35);
+    textLine(tr('Начать','Start'),632,573,35,'#ffedbe','center',200,700);
     textLine('▶',738+Math.sin(time*3)*3,574,18,'#ffcb71');
     ctx.restore();
     ctx.save();
     ctx.shadowColor='#08041e';ctx.shadowBlur=6;ctx.shadowOffsetY=3;
     const hint=touchMode?tr('Поворот 3D-камеры   ·   Смахни вбок','Swipe to rotate the 3D camera'):
       tr('Поворот 3D-камеры   ·   Мышь или Q и R','Rotate the 3D camera   ·   Drag or use Q and R');
-    textLine(hint,W/2,H*.906,portrait?45:24,'#ffedc7','center',W-96);
+    textLine(hint,W/2,H*.906,portrait?49:25,'#ffedc7','center',W-96);
     ctx.restore();
     return;
   }
@@ -163,7 +163,7 @@ function credits({scene,time,age}) {
   ctx.globalAlpha=ease(age/.95)*(1-ease((age-20)/1));
   if(portrait) {
     shade(0,H,[[0,'#120f29fb'],[.27,'#13112be6'],[.46,'#11102b22'],[1,'#10112a0a']]);
-    ctx.translate(640,48);
+    ctx.translate(640,120);
     const k=Math.min(1.65,H*.00059);
     ctx.scale(k,k);ctx.translate(-640,0);
   } else {
@@ -173,20 +173,21 @@ function credits({scene,time,age}) {
   const x=portrait?640:870;
   const scroll=age*54;
   const opacity=y=>ease((y-55)/78)*ease((703-y)/90);
-  function line(y,words,size,color) {
+  function line(y,words,size,color,heading=false) {
     y-=scroll;
     if(y<55 || y>703) return;
     ctx.save();
     ctx.globalAlpha*=opacity(y);
     ctx.shadowColor='#100c27'; ctx.shadowBlur=7;
-    textLine(words,x,y,size,color,'center',700);
+    if(heading)titleLine(words,x,y,size,color,700);
+    else textLine(words,x,y,size,color,'center',700);
     ctx.restore();
   }
   function credit(y,role,name) {
     line(y,role,24,'#8fe7ee');
     line(y+43,name,37,'#fff0cc');
   }
-  line(228,title(),49,'#ffd389');
+  line(228,title(),49,'#ffd389',true);
   line(361,tr('Идея и сюжет','Concept and story'),24,'#8fe7ee');
   const y=404-scroll;
   const alpha=ctx.globalAlpha*opacity(y);
@@ -197,7 +198,7 @@ function credits({scene,time,age}) {
     const label=channelCredit.firstElementChild;
     const name=tr('Телеграм-канал','Telegram channel');
     if(label.textContent!==name) label.textContent=name;
-    const m=ctx.getTransform();
+    const m=uiTransform();
     channelCredit.style.left=rect.left+(x*m.a+m.e)*rect.width/W+'px';
     channelCredit.style.top=rect.top+(y*m.d+m.f)*rect.height/H+'px';
     channelCredit.style.fontSize=37*m.a*rect.width/W+'px';
@@ -206,8 +207,9 @@ function credits({scene,time,age}) {
   credit(518,tr('Разработка и диалоги','Development and dialogue'),'OpenAI Codex');
   credit(658,tr('Графика','Artwork'),'OpenAI ImageGen');
   credit(798,tr('Музыка и шум дождя','Music and rain'),'OpenAI Sound');
-  credit(938,tr('Шрифт','Typeface'),'Pixelify Sans');
-  line(1025,'The Pixelify Sans Project Authors',22,'#daa8c7');
+  credit(938,tr('Шрифты','Typefaces'),'Lora · Nunito');
+  line(1025,'The Lora Project Authors',22,'#daa8c7');
+  line(1056,'The Nunito Project Authors',22,'#daa8c7');
   line(1210,tr('Спасибо, что играли!','Thank you for playing!'),40,'#ffdf9a');
   line(1275,tr('До следующего дождя.','Until the next rain.'),29,'#ffeede');
   ctx.restore();

@@ -23,8 +23,11 @@ function resize(){
   portrait=aspect<1;
   cameraView.goalZoom=Math.max(cameraView.goalZoom,zoomLimit());
   H=Math.round(W/aspect);
-  if(canvas.height!==H)canvas.height=H;
-  if(canvas.width!==W)canvas.width=W;
+  const density=clamp(rect.width*(window.devicePixelRatio||1)/W,1,2);
+  const width=Math.round(W*density),height=Math.round(H*density);
+  if(canvas.width!==width)canvas.width=width;
+  if(canvas.height!==height)canvas.height=height;
+  ctx.setTransform(width/W,0,0,height/H,0,0);
   const h=Math.round(Math.min(620,Math.max(360,rect.height*.75),1060/aspect));
   water.resize(Math.round(h*aspect),h);
   for(const pair of scenes)for(const {cam} of pair){
@@ -33,6 +36,10 @@ function resize(){
     cam.fov=2*Math.atan(Math.tan(fov*Math.PI/360)*Math.max(1,.46/aspect))*180/Math.PI;
     cam.updateProjectionMatrix();
   }
+}
+function uiTransform(){
+  const m=ctx.getTransform();
+  return {a:m.a*W/canvas.width,d:m.d*H/canvas.height,e:m.e*W/canvas.width,f:m.f*H/canvas.height};
 }
 function createWorld(level,past){
   const scene=new THREE.Scene();

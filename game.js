@@ -38,7 +38,7 @@ function switchLanguage() {
   sound.fx('page');
 }
 function hit(x,y,w,h,run) {
-  const m=ctx.getTransform();
+  const m=uiTransform();
   x=x*m.a+m.e;y=y*m.d+m.f;w*=m.a;h*=m.d;
   hotspots.push({x,y,w,h,run});
   return hover && hover.x>=x && hover.x<=x+w && hover.y>=y && hover.y<=y+h;
@@ -53,13 +53,18 @@ function pixelBox(x,y,w,h,fill,border,edge=3) {
     ctx.fillRect(x+4+d,y+d,w-8-2*d,h-2*d);
   }
 }
-function font(size) { ctx.font=size+'px Rain, sans-serif'; }
-function textLine(str,x,y,size,color='#ffedbe',align='center',max=1240) {
-  font(size);
+const readingFace='Nunito, system-ui, sans-serif',titleFace='Lora, Georgia, serif';
+const lineHeight=1.27;
+function font(size,weight=575,face=readingFace) { ctx.font=weight+' '+size+'px '+face; }
+function textLine(str,x,y,size,color='#ffedbe',align='center',max=1240,weight=575,face=readingFace) {
+  font(size,weight,face);
   ctx.fillStyle=color;
   ctx.textAlign=align;
   ctx.textBaseline='middle';
   ctx.fillText(str,x,Math.round(y),max);
+}
+function titleLine(str,x,y,size,color='#ffedbe',max=1200){
+  textLine(str,x,y,size,color,'center',max,650,titleFace);
 }
 function textRows(str,w,size){
   font(size);
@@ -80,12 +85,12 @@ function paragraph(str,x,y,w,size,spacing,color='#fff2d6') {
 }
 function centeredLines(str,x,y,w,size,color) {
   const rows=textRows(str,w,size);
-  rows.forEach((line,i)=>textLine(line,x,y+(i-(rows.length-1)/2)*size*1.14,size,color,'center',w));
+  rows.forEach((line,i)=>textLine(line,x,y+(i-(rows.length-1)/2)*size*lineHeight,size,color,'center',w));
 }
 function button(label,x,y,w,h,run,lit=false) {
   const active=hit(x,y,w,h,run);
   pixelBox(x,y,w,h,active?'#454269':lit?'#373459':'#1c1c37',active?'#bafaff':lit?'#efc68d':'#867699',2);
-  textLine(label,x+w/2,y+h/2-1,22,active?'#bdffff':'#ffedbe','center',w-12);
+  textLine(label,x+w/2,y+h/2,22,active?'#bdffff':'#ffedbe','center',w-12,700);
 }
 function menuToggle() {
   if(journey.movie) return;
@@ -126,12 +131,15 @@ function headsUp(j) {
     textLine(tr('Сила дождя • Задание','Rainfall • Objective'),145,82,20);
   }
   const epoch=tr(j.past?'50 лет назад':'Настоящее',j.past?'50 years ago':'Present day');
-  const label=translate(places[j.level][0])+'  ·  '+epoch;
+  const place=translate(places[j.level][0]);
+  const label=place+'  ·  '+epoch;
   font(20);
-  const w=Math.min(portrait?313:526,ctx.measureText(label).width+30);
-  pixelBox(141,13,w,43,'#18152ec7','#dbb889',2);
-  textLine(label,141+w/2,34,20,'#fff1c8','center',w-19);
-  hit(141,10,w,48,()=>j.toast(j.target));
+  const split=portrait&&ctx.measureText(label).width>283;
+  const w=split?313:ctx.measureText(label).width+30,h=split?62:43;
+  pixelBox(141,13,w,h,'#18152ec7','#dbb889',2);
+  textLine(split?place:label,141+w/2,split?31:34,20,'#fff1c8','center',w-19);
+  if(split)textLine(epoch,141+w/2,56,19,'#ebc4cb');
+  hit(141,10,w,h+5,()=>j.toast(j.target));
   ctx.restore();
 }
 function toolsFrame(draw){
@@ -219,13 +227,13 @@ function cue(j) {
     const size=portrait?49:touchMode?29:25, small=portrait?45:touchMode?26:22;
     font(size); let w=ctx.measureText(line).width;
     font(small); w=Math.min(1180,Math.max(w,ctx.measureText(sub).width)+54);
-    const lines=portrait&&sub?textRows(sub,w-40,small).length:1;
-    const h=(sub?3.25:2.16)*size+(lines-1)*small*1.14;
+    const mainRows=textRows(line,w-40,size),subRows=sub?textRows(sub,w-40,small):[];
+    const extra=(mainRows.length-1)*size*lineHeight;
+    const h=(sub?3.25:2.16)*size+extra+Math.max(0,subRows.length-1)*small*lineHeight;
     const y=H-h-(portrait?Math.max(300,H*.134):touchMode?143:45);
     pixelBox((W-w)/2,y,w,h,'#18152deb','#dbb889',3);
-    textLine(line,640,y+size*1.03,size,'#ffe4a3','center',w-30);
-    if(sub&&portrait)centeredLines(sub,640,y+size*2.28+(lines-1)*small*.57,w-40,small,'#fff4dd');
-    else if(sub)textLine(sub,640,y+size*2.28,small,'#fff4dd','center',w-30);
+    mainRows.forEach((row,i)=>textLine(row,640,y+size*(1.03+i*lineHeight),size,'#ffe4a3'));
+    subRows.forEach((row,i)=>textLine(row,640,y+size*2.28+extra+i*small*lineHeight,small,'#fff4dd'));
     ctx.restore();
   }
   if(j.level===1&&!j.flags.drain&&!j.past&&j.floor==='ground'&&j.x>544&&j.x<1120){
@@ -245,20 +253,20 @@ function cue(j) {
 function dialogue(j) {
   const [name,words,item]=j.dialog[0];
   const tint=name==='Маша'?'#ffadc1':name==='Ася'?'#ffe784':'#acdfff';
-  const size=portrait?51:touchMode?31:27;
+  const size=portrait?53:touchMode?32:28;
   const x=portrait?40:touchMode?51:119,w=W-2*x;
   const offset=item?(portrait?184:180):36;
   const rows=textRows(translate(words),w-offset-38,size);
-  const h=Math.max(portrait?353:187,size*(3.28+(rows.length-1)*1.19));
+  const h=Math.max(portrait?353:187,size*(4.15+(rows.length-1)*lineHeight));
   const y=H-h-(portrait?Math.max(56,H*.046):touchMode?46:33);
   pixelBox(x,y,w,h,'#1c1835f5','#efcc99');
   pixelBox(x+28,y-size*.82,size*7.66,size*1.72,'#332743','#efcc99');
-  textLine(translate(name),x+28+size*3.83,y,size,tint);
+  textLine(translate(name),x+28+size*3.83,y,size,tint,'center',size*7.26,700);
   if(item)icon(ctx,item,x+offset/2,y+h*.51+(portrait?88:53),portrait?132:108);
-  rows.forEach((row,i)=>textLine(row,x+offset,y+size*(1.88+i*1.19),size,'#fff2d6','left',w-offset-38));
+  rows.forEach((row,i)=>textLine(row,x+offset,y+size*(1.88+i*lineHeight),size,'#f8f0e2','left',w-offset-38));
   const bottom=y+h-(portrait?42:25);
   star(ctx,x+w-38,bottom,8+2*Math.cos(clock*5),tint);
-  textLine(touchMode?tr('Коснись экрана','Tap to continue'):tr('Далее   E','Next   E'),x+w-63,bottom,portrait?38:touchMode?23:19,'#ffdfb1','right');
+  textLine(touchMode?tr('Коснись экрана','Tap to continue'):tr('Далее   E','Next   E'),x+w-63,bottom,portrait?40:touchMode?23:20,'#ffdfb1','right');
 }
 function nextLine() {
   journey.next();
@@ -274,7 +282,7 @@ function journal(j) {
     button(tr('Вступление','Intro'),193,75,164,43,()=>beginFilm('intro'));
     button(tr('Титры','Credits'),923,75,164,43,()=>beginFilm('credits'));
   }
-  textLine(title(),640,94,44);
+  titleLine(title(),640,94,41,'#ffedbe',530);
   textLine(translate(places[j.level][0])+'   •   '+translate(j.past?'Пятьдесят лет назад':'Настоящее'),640,143,25,'#e3a9c1');
   textLine(j.ending?tr('Конец','The End'):translate(j.target),640,186,26,'#9de9ee','center',870);
   ctx.fillStyle='#736184'; ctx.fillRect(208,219,864,2);
@@ -323,9 +331,9 @@ function pocketJournal(j){
   const k=Math.min(1,H/1900);
   ctx.translate(640,H/2);ctx.scale(k,k);ctx.translate(-640,-950);
   pixelBox(30,26,1220,1848,'#18152df8','#efce94',5);
-  textLine(title(),640,130,72);
+  titleLine(title(),640,130,72);
   textLine(translate(places[j.level][0])+'  ·  '+translate(j.past?'Пятьдесят лет назад':'Настоящее'),640,226,43,'#e3a9c1','center',1080);
-  textLine(j.ending?tr('Конец','The End'):translate(j.target),640,312,43,'#9de9ee','center',1110);
+  centeredLines(j.ending?tr('Конец','The End'):translate(j.target),640,320,1110,43,'#9de9ee');
   const count=memories.filter(([name])=>j.flags[name]).length;
   textLine(tr('Воспоминания','Memories')+'   '+count+' / 5',640,449,53,'#f0ca88');
   memories.forEach(([name],i)=>{
@@ -359,7 +367,7 @@ function ending(j) {
     const k=Math.min(1,H/1450);
     ctx.scale(k,k);
     icon(ctx,'boat',0,-442,150);
-    textLine(title(),0,-342,89,'#ffedbe','center',1170);
+    titleLine(title(),0,-342,89);
     textLine(tr('Конец','The End'),0,-214,57,'#f1bcac');
     textLine(tr('Пять воспоминаний из одного дождливого лета','Five memories of a rainy summer'),0,-66,46,'#fff5d8','center',1150);
     ctx.scale(2.2,2.2);
@@ -370,7 +378,7 @@ function ending(j) {
   }
   ctx.save();ctx.translate(0,(H-720)/2);
   icon(ctx,'boat',640,181,96);
-  textLine(title(),640,247,62);
+  titleLine(title(),640,247,62);
   textLine(tr('Конец','The End'),640,318,33,'#f1bcac');
   textLine(tr('Пять воспоминаний из одного дождливого лета','Five memories of a rainy summer'),640,455,28,'#fff5d8');
   button(tr('Дневник','Journal'),304,523,209,52,menuToggle,true);
@@ -607,7 +615,11 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 let lastFinale;
-Promise.all([prepare(),document.fonts.load('24px Rain','Дождь Rain').catch(()=>{})]).then(()=>{
+Promise.all([
+  prepare(),
+  document.fonts.load('575 24px Nunito','Дождь Rain').catch(()=>{}),
+  document.fonts.load('650 64px Lora','Дождь Rain').catch(()=>{})
+]).then(()=>{
   journey=new Journey();
   if(!journey.resumed) beginFilm('title');
   sound.setScene(journey.past,journey.rain);

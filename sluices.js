@@ -241,7 +241,7 @@ function makeSluices(kind,solved,close) {
     const goal=library?tr('Направь воду в море по обеим трубам. Береги книги!','Use both outlets to the sea. Keep the books dry!'):
       tr('Проведи дождевую воду к луже, чтобы попасть в прошлое.','Guide the rain into the puddle to reach the past.');
     textLine(title,0,wide?-283:-448,wide?42:48,cream);
-    textLine(goal,0,wide?-239:-374,wide?25:29,'#ffeeda','center',w-49);
+    centeredLines(goal,0,wide?-239:-380,w-49,wide?25:29,'#ffeeda');
     rect(-w/2+32,wide?-216:-330,w-64,2,'#736184');
     const center=i=>[bx+(i%cols+.5)*unit,by+(Math.floor(i/cols)+.5)*unit];
     const over=[];

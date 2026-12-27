@@ -8,10 +8,12 @@
   <meta name="generator" content="OpenAI Codex">
   <title>По ту сторону дождя</title>
   <style>
-    @font-face { font-family: Rain; src: url(font/pixelify-sans-latin-500-normal.woff2); }
-    @font-face { font-family: Rain; src: url(font/pixelify-sans-cyrillic-500-normal.woff2); unicode-range: U+0400-04FF; }
+    @font-face { font-family: Nunito; src: url(font/nunito-latin-wght-normal.woff2) format('woff2'); font-weight: 200 1000; font-display: swap; }
+    @font-face { font-family: Nunito; src: url(font/nunito-cyrillic-wght-normal.woff2) format('woff2'); font-weight: 200 1000; font-display: swap; unicode-range: U+0400-04FF; }
+    @font-face { font-family: Lora; src: url(font/lora-latin-wght-normal.woff2) format('woff2'); font-weight: 400 700; font-display: swap; }
+    @font-face { font-family: Lora; src: url(font/lora-cyrillic-wght-normal.woff2) format('woff2'); font-weight: 400 700; font-display: swap; unicode-range: U+0400-04FF; }
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
-    body { margin: 0; background: #100f24; color: #ffe8ad; font: 20px Rain, monospace; overflow: hidden; overscroll-behavior: none; }
+    body { margin: 0; background: #100f24; color: #ffe8ad; font: 575 20px Nunito, system-ui, sans-serif; overflow: hidden; overscroll-behavior: none; }
     main { position:relative; margin:auto; width:min(100vw,177.7778dvh); height:100vh; height:100dvh; overflow:hidden; }
     @media (orientation:portrait) {
       main { margin-top:env(safe-area-inset-top); height:calc(100dvh - env(safe-area-inset-top)); }
@@ -21,12 +23,12 @@
     #channelCredit { position: fixed; transform: translate(-50%,-50%); white-space: nowrap; color: #fff0cc; text-shadow: 0 0 .19em #100c27; pointer-events: none; }
     #channelCredit a { pointer-events: auto; padding: .2em 0; color: #ffda91; text-underline-offset: .12em; text-decoration-thickness: .055em; }
     #channelCredit a:hover, #channelCredit a:focus-visible { color: #bafaff; }
-    #loading { position: absolute; inset:0; display:grid;place-content:center; padding: 1.5rem; background:radial-gradient(ellipse at 50% 49%, #282146, #100f24 60%); text-align: center; }
+    #loading { position: absolute; inset:0; display:grid;place-content:center; padding: 1.5rem; background:radial-gradient(ellipse at 50% 49%, #282146, #100f24 60%); text-align: center; font: 600 22px Lora, Georgia, serif; }
     #loading::before { content: "◆"; display: block; color: #99f5ff; margin-bottom: 12px; animation: pulse 1s ease-in-out infinite alternate; }
     @keyframes pulse { to { opacity: .4; transform: translateY(6px) } }
     nav { position: absolute; bottom: max(10px,env(safe-area-inset-bottom)); width: 100%; display: none; padding: 0 3vw; justify-content: space-between; pointer-events: none; }
     nav div { display:flex; gap:clamp(4px,1.5vw,12px); }
-    button { pointer-events: auto; font: 28px Rain, sans-serif; color: #fff3cc; width: clamp(44px,13vw,64px); height: clamp(48px,13vw,64px); background: #17132bd0; border: 2px solid #fff3ccad; border-radius: 9px; }
+    button { pointer-events: auto; font: 700 28px Nunito, system-ui, sans-serif; color: #fff3cc; width: clamp(44px,13vw,64px); height: clamp(48px,13vw,64px); background: #17132bd0; border: 2px solid #fff3ccad; border-radius: 9px; }
     button:active { background: #3e507b; }
     body.touch:not(.reading) nav { display: flex; }
     @media (orientation:portrait) { nav { bottom: max(16px,env(safe-area-inset-bottom)) } }
@@ -89,11 +91,11 @@
   <script src="portraits.js?v=2"></script>
   <script src="props.js"></script>
   <script src="wonders.js"></script>
-  <script src="sluices.js"></script>
+  <script src="sluices.js?v=4"></script>
   <script src="memory.js"></script>
   <script src="cast.js"></script>
-  <script src="scene.js?v=3"></script>
-  <script src="film.js?v=3"></script>
-  <script src="game.js?v=3"></script>
+  <script src="scene.js?v=4"></script>
+  <script src="film.js?v=4"></script>
+  <script src="game.js?v=4"></script>
 </body>
 </html>
